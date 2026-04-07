@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔐 美食地图 - JWT + OpenID 认证体系测试报告</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; padding: 30px; }
+  .container { max-width: 900px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 28px; color: #333; margin-bottom: 8px; }
+  .subtitle { text-align: center; color: #888; font-size: 14px; margin-bottom: 30px; }
+  .card { background: #fff; border-radius: 16px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .card-title { font-size: 18px; font-weight: 600; color: #333; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+  .badge-success { background: #e8f5e9; color: #2e7d32; }
+  .badge-warn { background: #fff3e0; color: #ef6c00; }
+  .badge-info { background: #e3f2fd; color: #1565c0; }
+  .test-item { border: 1px solid #eee; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .test-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .test-name { font-weight: 600; color: #444; }
+  .test-status { font-size: 13px; }
+  .test-status.pass { color: #2e7d32; }
+  pre { background: #1e1e1e; color: #d4d4d4; border-radius: 8px; padding: 14px; font-size: 13px; overflow-x: auto; line-height: 1.5; }
+  .key { color: #9cdcfe; }
+  .string { color: #ce9178; }
+  .number { color: #b5cea8; }
+  .bool { color: #569cd6; }
+  .flow { margin: 20px 0; }
+  .flow-step { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #f8f9fa; border-radius: 10px; margin-bottom: 8px; }
+  .flow-num { width: 28px; height: 28px; background: linear-gradient(135deg, #FF6B35, #FF8C42); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+  .flow-text { font-size: 14px; color: #555; }
+  .flow-arrow { text-align: center; color: #ccc; font-size: 18px; margin: 2px 0; }
+  .db-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+  .db-table th { background: #f5f5f5; padding: 10px 12px; text-align: left; font-weight: 600; color: #555; border-bottom: 2px solid #eee; }
+  .db-table td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #444; }
+  .db-table tr:hover td { background: #fafafa; }
+  .highlight { background: #fff3e0; padding: 2px 6px; border-radius: 4px; font-weight: 500; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+  .summary-item { text-align: center; padding: 16px; background: #f8f9fa; border-radius: 12px; }
+  .summary-num { font-size: 28px; font-weight: 700; color: #FF6B35; }
+  .summary-label { font-size: 12px; color: #888; margin-top: 4px; }
+  .miniprogram-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .screen-mock { background: #f8f8f8; border-radius: 24px; padding: 20px; border: 2px solid #eee; }
+  .screen-title { text-align: center; font-size: 13px; color: #999; margin-bottom: 12px; }
+  .screen-content { background: #fff; border-radius: 16px; padding: 20px; min-height: 200px; }
+  .wx-btn { background: linear-gradient(135deg, #07C160, #09BB07); color: #fff; border: none; border-radius: 25px; padding: 12px; text-align: center; font-size: 15px; width: 100%; margin-bottom: 10px; }
+  .or-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: #ccc; font-size: 12px; }
+  .or-divider .line { flex: 1; height: 1px; background: #eee; }
+  .input-mock { background: #f5f5f5; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; color: #999; font-size: 13px; }
+  .login-btn-mock { background: linear-gradient(135deg, #FF6B35, #FF8C42); color: #fff; border-radius: 25px; padding: 12px; text-align: center; font-size: 15px; margin-top: 10px; }
+  .profile-card-mock { background: linear-gradient(135deg, #FF6B35, #FF8C42); border-radius: 16px; padding: 16px; display: flex; align-items: center; gap: 12px; color: #fff; }
+  .profile-avatar { width: 50px; height: 50px; background: rgba(255,255,255,0.3); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+  .profile-name { font-weight: 600; font-size: 16px; }
+  .profile-user { font-size: 12px; opacity: 0.8; }
+  .profile-badge { font-size: 11px; background: rgba(255,255,255,0.25); padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 4px; }
+  .menu-mock { margin-top: 12px; background: #fff; border-radius: 12px; padding: 0 14px; }
+  .menu-item-mock { padding: 14px 0; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #f5f5f5; font-size: 14px; color: #333; }
+  .security-note-mock { text-align: center; margin-top: 16px; font-size: 11px; color: #ccc; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🔐 美食地图 - JWT + OpenID 认证体系</h1>
+  <p class="subtitle">wx.login + openid + JWT Token + bcrypt 密码加密 | 已实现并测试通过</p>
+
+  <div class="card">
+    <div class="card-title">📊 改造总览</div>
+    <div class="summary-grid">
+      <div class="summary-item"><div class="summary-num">3</div><div class="summary-label">登录方式</div></div>
+      <div class="summary-item"><div class="summary-num">JWT</div><div class="summary-label">Token 认证</div></div>
+      <div class="summary-item"><div class="summary-num">bcrypt</div><div class="summary-label">密码加密</div></div>
+      <div class="summary-item"><div class="summary-num">7天</div><div class="summary-label">Token 有效期</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔄 微信登录认证流程</div>
+    <div class="flow">
+      <div class="flow-step"><div class="flow-num">1</div><div class="flow-text">用户点击「微信一键登录」→ 小程序调用 <code>wx.login()</code> 获取临时 <code>code</code></div></div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step"><div class="flow-num">2</div><div class="flow-text">小程序将 <code>code</code> 发送到后端 <code>POST /api/auth/wx-login</code></div></div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step"><div class="flow-num">3</div><div class="flow-text">后端用 <code>code + AppID + AppSecret</code> 调用微信 <code>jscode2session</code> → 获取 <span class="highlight">openid</span></div></div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step"><div class="flow-num">4</div><div class="flow-text">用 <code>openid</code> 查找数据库 → 已有用户直接登录 / 新用户自动注册</div></div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step"><div class="flow-num">5</div><div class="flow-text">生成 <span class="highlight">JWT Token</span>（有效期7天）+ 用户信息 → 返回给小程序</div></div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step"><div class="flow-num">6</div><div class="flow-text">小程序保存 Token → 后续所有请求自动带上 <code>Authorization: Bearer &lt;token&gt;</code></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🧪 API 接口测试结果</div>
+    <div class="test-item">
+      <div class="test-header"><span class="test-name">① POST /api/auth/login（账号密码登录）</span><span class="test-status pass">✅ PASS</span></div>
+      <pre>{
+  <span class="key">"code"</span>: <span class="number">0</span>,  <span class="key">"message"</span>: <span class="string">"登录成功"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"token"</span>: <span class="string">"eyJhbGciOiJIUzI1NiJ9..."</span>,
+    <span class="key">"userInfo"</span>: { <span class="key">"id"</span>: <span class="number">2</span>, <span class="key">"username"</span>: <span class="string">"spicyhunter"</span>, <span class="key">"isWxLogin"</span>: <span class="bool">false</span> }
+  }
+}</pre>
+    </div>
+    <div class="test-item">
+      <div class="test-header"><span class="test-name">② POST /api/auth/wx-login（微信登录 → openid）</span><span class="test-status pass">✅ PASS</span></div>
+      <pre>{
+  <span class="key">"code"</span>: <span class="number">0</span>,  <span class="key">"message"</span>: <span class="string">"登录成功"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"token"</span>: <span class="string">"eyJhbGciOiJIUzI1NiJ9..."</span>,
+    <span class="key">"userInfo"</span>: { <span class="key">"id"</span>: <span class="number">7</span>, <span class="key">"nickname"</span>: <span class="string">"美食家3456"</span>, <span class="key">"isWxLogin"</span>: <span class="bool">true</span> }
+  }
+}</pre>
+    </div>
+    <div class="test-item">
+      <div class="test-header"><span class="test-name">③ GET /api/auth/me（Token 身份验证）</span><span class="test-status pass">✅ PASS</span></div>
+      <pre><span style="color:#4caf50">✓ 有 Token</span> → { <span class="key">"id"</span>: <span class="number">2</span>, <span class="key">"username"</span>: <span class="string">"spicyhunter"</span>, <span class="key">"createdAt"</span>: <span class="string">"2026-03-29"</span> }
+<span style="color:#f44336">✗ 无 Token</span> → { <span class="key">"code"</span>: <span class="number">401</span>, <span class="key">"message"</span>: <span class="string">"未登录，请先登录"</span> }</pre>
+    </div>
+    <div class="test-item">
+      <div class="test-header"><span class="test-name">④ POST /api/auth/register（注册 + bcrypt）</span><span class="test-status pass">✅ PASS</span></div>
+      <pre>密码存储: <span class="string">$2b$10$nTIz8NYtCh/WpRQNpooMxeD...</span>  ← bcrypt 哈希，不可逆</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🗄️ 数据库 users 表（新增 openid 字段）</div>
+    <table class="db-table">
+      <tr><th>ID</th><th>用户名</th><th>密码状态</th><th>OpenID</th><th>类型</th></tr>
+      <tr style="background:#e8f5e9"><td>2</td><td>spicyhunter</td><td>🔐 bcrypt（已自动升级）</td><td>-</td><td>账号</td></tr>
+      <tr><td>3-6</td><td>其他体验账号</td><td>🔓 明文（下次登录自动升级）</td><td>-</td><td>账号</td></tr>
+      <tr style="background:#e3f2fd"><td>7</td><td>wx_dev_test_cod</td><td>（无密码）</td><td><b>dev_test_code_123456</b></td><td>💬 微信</td></tr>
+      <tr style="background:#e8f5e9"><td>8</td><td>testuser2026</td><td>🔐 bcrypt</td><td>-</td><td>账号</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📱 小程序界面预览</div>
+    <div class="miniprogram-preview">
+      <div class="screen-mock">
+        <div class="screen-title">登录页</div>
+        <div class="screen-content">
+          <div style="text-align:center;margin-bottom:16px">
+            <div style="font-size:40px">🍜</div>
+            <div style="font-size:20px;font-weight:700;color:#333">美食地图</div>
+            <div style="font-size:12px;color:#999">记录每一次地道美食体验</div>
+          </div>
+          <div class="wx-btn">💬 微信一键登录</div>
+          <div style="text-align:center;font-size:11px;color:#bbb">使用微信身份快速登录，安全可靠</div>
+          <div class="or-divider"><div class="line"></div>或<div class="line"></div></div>
+          <div class="input-mock">👤 用户名（3-20位）</div>
+          <div class="input-mock">🔒 密码（至少6位）</div>
+          <div class="login-btn-mock">登录</div>
+          <div style="text-align:center;font-size:12px;color:#FF6B35;margin-top:10px">没有账号？注册一个</div>
+          <div class="security-note-mock">🔐 密码已加密存储，微信登录使用 openid 唯一标识</div>
+        </div>
+      </div>
+      <div class="screen-mock">
+        <div class="screen-title">个人中心（已登录）</div>
+        <div class="screen-content">
+          <div class="profile-card-mock">
+            <div class="profile-avatar">🌶️</div>
+            <div>
+              <div class="profile-name">🌶️ 辣味猎人</div>
+              <div class="profile-user">@spicyhunter</div>
+              <div class="profile-badge">💬 微信登录</div>
+            </div>
+          </div>
+          <div class="menu-mock">
+            <div class="menu-item-mock">🗺️ 切换城市 <span style="margin-left:auto;color:#ccc">›</span></div>
+            <div class="menu-item-mock">📋 我的行程规划 <span style="margin-left:auto;color:#ccc">›</span></div>
+            <div class="menu-item-mock">📤 分享给朋友 <span style="margin-left:auto;color:#ccc">›</span></div>
+          </div>
+          <div style="text-align:center;margin-top:16px;font-size:13px;color:#999;background:#fff;padding:12px;border-radius:12px">退出登录</div>
+          <div style="text-align:center;margin-top:12px;font-size:11px;color:#ccc">🔐 JWT + OpenID 安全认证</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📝 改动文件清单（11个文件）</div>
+    <table class="db-table">
+      <tr><th>文件</th><th>操作</th><th>说明</th></tr>
+      <tr><td><code>backend/middleware/auth.js</code></td><td><span class="badge badge-success">新增</span></td><td>JWT 中间件（生成/验证/可选验证）</td></tr>
+      <tr><td><code>backend/routes/auth.js</code></td><td><span class="badge badge-warn">改造</span></td><td>wx-login + /me 接口，JWT + bcrypt</td></tr>
+      <tr><td><code>backend/package.json</code></td><td><span class="badge badge-warn">改造</span></td><td>+jsonwebtoken +bcryptjs +axios</td></tr>
+      <tr><td><code>miniprogram/app.js</code></td><td><span class="badge badge-warn">改造</span></td><td>全局 token 管理 + 静默验证续期</td></tr>
+      <tr><td><code>miniprogram/utils/api.js</code></td><td><span class="badge badge-warn">改造</span></td><td>请求自动带 JWT + wxLogin 接口</td></tr>
+      <tr><td><code>miniprogram/pages/login/*</code></td><td><span class="badge badge-warn">改造</span></td><td>wx.login() + token 存储</td></tr>
+      <tr><td><code>miniprogram/pages/profile/*</code></td><td><span class="badge badge-warn">改造</span></td><td>登录方式标识 + 退出清 token</td></tr>
+      <tr><td><code>数据库 users 表</code></td><td><span class="badge badge-success">新增字段</span></td><td>openid VARCHAR(64) UNIQUE</td></tr>
+    </table>
+  </div>
+</div>
+</body>
+</html>
